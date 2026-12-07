@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>樂土水泥比例計算</title>
+<title>灌模材料比例計算</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 工作室牆上的配方卡，清楚、可靠、一眼看懂
-   IDEA: 秤盤上的量杯 — 輸入容器容量，立刻讀出要秤的克數
-   PICTURE: 大字結果 + 一個依比例注滿水泥與水的量杯
-   COLOUR and TYPE: 白水泥灰白底、混凝土深灰字、樂土紅點綴；Noto Sans TC + DM Mono 數字
-   LAYOUT: 上方輸入與大結果並排，下方多模具批次表與總量 */
-:root{color-scheme:light dark;--bg:light-dark(#f3f2ef,#18191b);--card:light-dark(#fff,#222326);--ink:light-dark(#1f2124,#ececea);--mute:light-dark(#6b6d70,#a3a5a8);--line:light-dark(#dcdad5,#38393c);--red:light-dark(#e2392b,#ff5a4a);--cem:light-dark(#d9d6cf,#8d8a84);--wat:light-dark(#8fc3dc,#4f8eac)}
+   IDEA: 秤盤上的量杯 — 先選今天的材料，輸入容器容量，立刻讀出要秤的克數
+   PICTURE: 大字結果 + 依比例注滿兩種材料的量杯
+   COLOUR and TYPE: 白水泥灰白底、混凝土深灰字、樂土紅點綴；Jesmonite 換成礦物藍綠；Noto Sans TC + DM Mono 數字
+   LAYOUT: 頂部材料切換，輸入與大結果並排，下方多模具批次表與總量 */
+:root{color-scheme:light dark;--bg:light-dark(#f3f2ef,#18191b);--card:light-dark(#fff,#222326);--ink:light-dark(#1f2124,#ececea);--mute:light-dark(#6b6d70,#a3a5a8);--line:light-dark(#dcdad5,#38393c);--red:light-dark(#e2392b,#ff5a4a);--a:light-dark(#d9d6cf,#8d8a84);--b:light-dark(#8fc3dc,#4f8eac);--bink:light-dark(#2b7ca6,#7cc3e6);--soft:light-dark(#fff1ef,#3a2220)}
+body.jes{--red:light-dark(#0f7a6c,#3fc2ad);--a:light-dark(#f1efe6,#d8d4c6);--b:light-dark(#b9c7b0,#6d7d66);--bink:light-dark(#5b6b52,#b6c8a9);--soft:light-dark(#e8f4f1,#1d3330)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
@@ -26,27 +27,32 @@ input,button{font:inherit;color:inherit}
 <body>
 
 <style>
-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding-bottom:0}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px;padding-bottom:0}
 h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0;font-weight:900;text-wrap:balance}
 h1 span{color:var(--red)}
-.sub{color:var(--mute);margin:0}
+.sub{color:var(--mute);margin:4px 0 0}
+.mat{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
+.mat button{min-height:48px;padding:0 18px;border:0;border-radius:10px;background:none;cursor:pointer;font-weight:700;color:var(--mute)}
+.mat button[aria-pressed=true]{background:var(--red);color:#fff}
 .calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px;padding-top:20px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,28px)}
-label{display:block;font-weight:700;margin-bottom:6px}
+label,.lb{display:block;font-weight:700;margin-bottom:6px}
 .big-in{display:flex;align-items:center;border:2px solid var(--ink);border-radius:14px;overflow:hidden;background:var(--bg)}
 .big-in input{flex:1;border:0;background:transparent;font-size:clamp(34px,6vw,52px);font-weight:700;padding:8px 14px;width:100%;font-family:"DM Mono",monospace}
 .big-in input:focus{outline:none}.big-in:focus-within{border-color:var(--red)}
 .big-in span{padding:0 16px;font-size:20px;color:var(--mute)}
-.quick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 22px}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}
 .quick button,.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
 .quick button:hover,.btn:hover{border-color:var(--ink)}
 .row{margin-top:18px}
 .seg{display:flex;gap:6px}
 .seg button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fixed{padding:12px 14px;border-radius:10px;background:var(--bg);font-weight:700}
 details{margin-top:20px;color:var(--mute);font-size:14px}
 details summary{cursor:pointer;min-height:32px}
 details input{width:100px;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+details .reset{min-height:36px;margin-left:6px}
 .result{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:20px;align-items:center}
 .out{display:grid;gap:14px}
 .out div{border-bottom:1px solid var(--line);padding-bottom:12px}
@@ -54,59 +60,64 @@ details input{width:100px;font-size:16px;padding:6px 8px;border:1px solid var(--
 .out small{display:block;color:var(--mute);font-size:15px}
 .out b{font-size:clamp(44px,8vw,76px);line-height:1;font-weight:500}
 .out b em{font-style:normal;font-size:.35em;color:var(--mute);margin-left:6px}
-.out .c b{color:var(--ink)}.out .w b{color:light-dark(#2b7ca6,#7cc3e6)}
+.out .w b{color:var(--bink)}
 .out .t b{font-size:clamp(24px,4vw,32px)}
 .cup{width:150px;height:220px}
 .copy{margin-top:16px}
-.tip{margin-top:18px;padding:12px 14px;border-radius:12px;background:light-dark(#fff1ef,#3a2220);color:var(--ink);font-size:14px}
+.tip{margin-top:18px;padding:12px 14px;border-radius:12px;background:var(--soft);font-size:14px}
 .tip b{color:var(--red)}
+.tip p{margin:0}.tip p+p{margin-top:6px}
 @media(max-width:820px){.calc{grid-template-columns:1fr}}
-@media(max-width:460px){.result{grid-template-columns:1fr}.cup{display:none}}
+@media(max-width:460px){.result{grid-template-columns:1fr}.cup{display:none}.mat{width:100%}.mat button{flex:1;padding:0 8px}}
 </style>
 <header class="band">
-  <h1>樂土<span>純色水泥</span>比例計算</h1>
-  <p class="sub">輸入容器容量，算出要秤的白水泥與水</p>
+  <div>
+    <h1 id="title">樂土<span>純色水泥</span>比例計算</h1>
+    <p class="sub">先選今天要灌的材料，再輸入容器容量</p>
+  </div>
+  <div class="mat" id="mat" role="group" aria-label="材料">
+    <button type="button" data-m="cement">樂土水泥</button>
+    <button type="button" data-m="jes">Jesmonite AC730</button>
+  </div>
 </header>
 
 <section class="band calc" style="padding-top:20px">
   <div class="panel">
     <label for="ml">容器容量</label>
-    <div class="big-in"><input id="ml" type="number" inputmode="decimal" min="0" step="1" value="88"><span>ml</span></div>
+    <div class="big-in"><input id="ml" type="number" inputmode="decimal" min="0" step="1"><span>ml</span></div>
     <div class="quick" id="quick"></div>
 
-    <div class="row">
-      <label>水的比例（白水泥重量的 %）</label>
-      <div class="seg" id="seg"></div>
-    </div>
+    <div class="row" id="ratioBox"></div>
 
     <details>
-      <summary>進階：每 ml 容器要用多少克白水泥</summary>
-      <p>依照原本表格，88 ml 用 162.8 g，約 <b>1.85 g/ml</b>。若改用別的配方可在這裡調整。</p>
-      <input id="k" type="number" step="0.01" min="0.1" value="1.85"> g / ml
+      <summary>進階：調整配方係數</summary>
+      <p id="kHelp"></p>
+      <input id="k" type="number" step="0.01" min="0.01"> g / ml
+      <span id="rWrap"></span>
+      <button class="btn reset" id="reset" type="button">恢復原表格數值</button>
     </details>
   </div>
 
   <div class="panel">
     <div class="result">
       <div class="out">
-        <div class="c"><small>白水泥</small><b class="num" id="oc">0<em>g</em></b></div>
-        <div class="w"><small>水</small><b class="num" id="ow">0<em>g</em></b></div>
-        <div class="t"><small>合計（泥漿總重）</small><b class="num" id="ot">0 g</b></div>
+        <div class="c"><small id="la">白水泥</small><b class="num" id="oa">0<em>g</em></b></div>
+        <div class="w"><small id="lb">水</small><b class="num" id="ob">0<em>g</em></b></div>
+        <div class="t"><small>合計</small><b class="num" id="ot">0 g</b></div>
       </div>
       <svg class="cup" viewBox="0 0 150 220" aria-hidden="true">
         <defs><clipPath id="cl"><path d="M22 20 L128 20 L116 200 Q115 208 107 208 L43 208 Q35 208 34 200 Z"/></clipPath></defs>
         <g clip-path="url(#cl)">
           <rect x="0" y="0" width="150" height="220" fill="var(--bg)"/>
-          <rect id="fc" x="0" width="150" fill="var(--cem)" style="transition:all .4s"/>
-          <rect id="fw" x="0" width="150" fill="var(--wat)" style="transition:all .4s"/>
+          <rect id="fa" x="0" width="150" fill="var(--a)" style="transition:all .4s"/>
+          <rect id="fb" x="0" width="150" fill="var(--b)" style="transition:all .4s"/>
         </g>
         <path d="M22 20 L128 20 L116 200 Q115 208 107 208 L43 208 Q35 208 34 200 Z" fill="none" stroke="var(--ink)" stroke-width="3"/>
         <path d="M128 50 h10 M126 90 h10 M123 130 h10 M120 170 h10" stroke="var(--mute)" stroke-width="2"/>
-        <text x="75" y="14" text-anchor="middle" font-size="12" fill="var(--mute)">水 : 白水泥</text>
       </svg>
     </div>
     <button class="btn copy" id="copy">複製這組數字</button>
-    <div class="tip"><b>脫模時間</b>　無立體圖案約 1.5 小時可拆模；邊角較多的模具，放 2–3 小時以上再脫模。</div>
+    <div class="tip" id="tip"></div>
   </div>
 </section>
 
@@ -125,14 +136,14 @@ tfoot td{font-weight:700;border-bottom:0;background:light-dark(#fbfaf8,#2a2b2e)}
 td input{width:80px;text-align:right;font-size:16px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 td .x{min-width:44px;min-height:40px;border:0;background:none;color:var(--mute);cursor:pointer;font-size:20px}
 td .x:hover{color:var(--red)}
-.empty{text-align:center;color:var(--mute);padding:24px}
+.empty{text-align:center!important;color:var(--mute);padding:24px}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .note{font-size:13px;color:var(--mute);margin-top:10px}
 @media(max-width:600px){table{font-size:14px}th,td{padding:8px 6px}td input{width:64px}}
 </style>
 <section class="band batch">
-  <h2>多個模具一起調</h2>
-  <p class="sub">把今天要灌的模具都加進來，最下面會算出總共要秤多少。會記在這台裝置的瀏覽器裡。</p>
+  <h2 id="h2">多個模具一起調</h2>
+  <p class="sub">把今天要灌的模具都加進來，最下面會算出總共要秤多少。兩種材料的清單分開記在這台裝置的瀏覽器裡。</p>
   <form class="add" id="addf">
     <input id="nn" placeholder="模具／名字，例如：六邊形" aria-label="模具名稱">
     <input id="nm" type="number" inputmode="decimal" min="0" placeholder="ml" aria-label="容量 ml">
@@ -140,9 +151,9 @@ td .x:hover{color:var(--red)}
   </form>
   <div class="scroll">
   <table>
-    <thead><tr><th>模具</th><th>容器 ml</th><th>白水泥 g</th><th>水 g</th><th></th></tr></thead>
+    <thead><tr><th>模具</th><th>容器 ml</th><th id="ha">白水泥 g</th><th id="hb">水 g</th><th></th></tr></thead>
     <tbody id="tb"></tbody>
-    <tfoot><tr><td>總計</td><td class="num" id="sm">0</td><td class="num" id="sc">0</td><td class="num" id="sw">0</td><td></td></tr></tfoot>
+    <tfoot><tr><td>總計</td><td class="num" id="sm">0</td><td class="num" id="sa">0</td><td class="num" id="sb">0</td><td></td></tr></tfoot>
   </table>
   </div>
   <div class="tools">
@@ -150,70 +161,108 @@ td .x:hover{color:var(--red)}
     <button class="btn" id="copyAll">複製整張表</button>
     <button class="btn" id="clear">清空</button>
   </div>
-  <p class="note">建議多調 5–10% 備用，泥漿常會沾在杯壁上。</p>
+  <p class="note">建議多調 5–10% 備用，材料常會沾在杯壁上。</p>
 </section>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-const PCTS=[25,26,27];
-const SHEET=[["祖誼",130],["右任",92],["傳智",74],["宜貞",149],["子萱",14],["長條形",29],["正方形",26],["亞希",124],["心喬",43],["欣妮",40],["宇辰",157],["六邊形",60],["可兒正方形",24]];
-const QUICK=[14,29,60,88,130,157];
-let st={ml:88,pct:25,k:1.85,rows:[]};
-try{const s=JSON.parse(localStorage.getItem('letu-calc'));if(s)st={...st,...s}}catch(e){}
+const M={
+  cement:{title:'樂土<span>純色水泥</span>比例計算',a:'白水泥',b:'水',k:1.85,dp:1,pcts:[25,26,27],
+    help:'依原表格，88 ml 用 162.8 g 白水泥，約 1.85 g/ml。',
+    quick:[14,29,60,88,130,157],
+    tip:'<p><b>脫模時間</b>　無立體圖案約 1.5 小時可拆模；邊角較多的模具，放 2–3 小時以上再脫模。</p>',
+    sheet:[["祖誼",130],["右任",92],["傳智",74],["宜貞",149],["子萱",14],["長條形",29],["正方形",26],["亞希",124],["心喬",43],["欣妮",40],["宇辰",157],["六邊形",60],["可兒正方形",24]]},
+  jes:{title:'<span>Jesmonite AC730</span> 比例計算',a:'水性樹脂',b:'礦物基底',k:0.5,dp:0,ratio:5,
+    help:'依原表格，30 ml 容器用 15 g 水性樹脂，約 0.5 g/ml；礦物基底為樹脂的 5 倍。',
+    quick:[12,30,40,70,95,140],
+    tip:'<p><b>比例</b>　水性樹脂 : 礦物基底 = 1 : 5（重量）。</p><p><b>試灌紀錄</b>　三橢圓盤、橢圓長盤用 140 ml 計算剛好；橢圓大名片用 50 ml 計算還是太多。</p>',
+    sheet:[["彩色碎片",30],["橢圓長盤",140],["扭結",95],["六角形盤",70],["貝殼",40],["三橢圓盤",140],["線香甜甜圈",45],["戒台",12],["橢圓大名片",50],["山",34]]}
+};
+let st={mode:'cement',cement:{ml:88,pct:25,k:1.85,rows:[]},jes:{ml:30,k:0.5,ratio:5,rows:[]}};
+try{
+  const s=JSON.parse(localStorage.getItem('letu-calc'));
+  if(s){
+    if(Array.isArray(s.rows)){st.cement={...st.cement,ml:s.ml??88,pct:s.pct??25,k:s.k??1.85,rows:s.rows}}
+    else{st.mode=s.mode||'cement';st.cement={...st.cement,...s.cement};st.jes={...st.jes,...s.jes}}
+  }
+}catch(e){}
 const save=()=>{try{localStorage.setItem('letu-calc',JSON.stringify(st))}catch(e){}};
-const f1=n=>(Math.round(n*10)/10).toFixed(1);
+const cur=()=>st[st.mode],cfg=()=>M[st.mode];
+const fmt=n=>{const d=cfg().dp,p=10**d;return (Math.round(n*p+1e-9)/p).toFixed(d)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const calc=ml=>{const c=(+ml||0)*st.k;return{c,w:c*st.pct/100}};
+const calc=ml=>{const s=cur(),a=(+ml||0)*s.k;return{a,b:st.mode==='cement'?a*s.pct/100:a*s.ratio}};
 
-$('ml').value=st.ml;$('k').value=st.k;
-$('quick').innerHTML=QUICK.map(v=>`<button type="button" data-v="${v}">${v} ml</button>`).join('');
-const drawSeg=()=>{$('seg').innerHTML=PCTS.map(p=>`<button type="button" data-p="${p}" aria-pressed="${p===st.pct}">${p}%</button>`).join('')};
-
+function setup(){
+  const c=cfg(),s=cur();
+  document.body.classList.toggle('jes',st.mode==='jes');
+  for(const b of $('mat').children)b.setAttribute('aria-pressed',b.dataset.m===st.mode);
+  $('title').innerHTML=c.title;
+  document.title=st.mode==='jes'?'Jesmonite 比例計算':'樂土水泥比例計算';
+  $('la').textContent=c.a;$('lb').textContent=c.b;
+  $('ha').textContent=c.a+' g';$('hb').textContent=c.b+' g';
+  $('ml').value=s.ml;$('k').value=s.k;$('kHelp').textContent=c.help;
+  $('quick').innerHTML=c.quick.map(v=>`<button type="button" data-v="${v}">${v} ml</button>`).join('');
+  $('tip').innerHTML=c.tip;
+  $('rWrap').innerHTML=st.mode==='jes'?`　礦物基底 = 樹脂 × <input id="r" type="number" step="0.1" min="0.1" value="${s.ratio}" aria-label="礦物基底倍數">`:'';
+  drawRatio();main();table();
+}
+function drawRatio(){
+  const s=cur();
+  $('ratioBox').innerHTML=st.mode==='cement'
+    ?`<span class="lb">水的比例（白水泥重量的 %）</span><div class="seg" id="seg">${M.cement.pcts.map(p=>`<button type="button" data-p="${p}" aria-pressed="${p===s.pct}">${p}%</button>`).join('')}</div>`
+    :`<span class="lb">比例（重量）</span><div class="fixed">水性樹脂 1 : 礦物基底 ${s.ratio}</div>`;
+}
 function main(){
-  const {c,w}=calc(st.ml);
-  $('oc').innerHTML=`${f1(c)}<em>g</em>`;
-  $('ow').innerHTML=`${f1(w)}<em>g</em>`;
-  $('ot').textContent=`${f1(c+w)} g`;
-  const top=20,bot=208,h=bot-top,tot=c+w||1;
-  const fill=st.ml>0?h*0.86:0,ch=fill*c/tot,wh=fill*w/tot;
-  $('fc').setAttribute('y',bot-ch);$('fc').setAttribute('height',ch);
-  $('fw').setAttribute('y',bot-ch-wh);$('fw').setAttribute('height',wh);
+  const {a,b}=calc(cur().ml);
+  $('oa').innerHTML=`${fmt(a)}<em>g</em>`;
+  $('ob').innerHTML=`${fmt(b)}<em>g</em>`;
+  $('ot').textContent=`${fmt(a+b)} g`;
+  const bot=208,h=188,tot=a+b||1,fill=cur().ml>0?h*0.86:0;
+  const bh=fill*b/tot,ah=fill*a/tot;
+  // 下層放比重大的那一個
+  const [low,lh,up,uh]=st.mode==='cement'?['fa',ah,'fb',bh]:['fb',bh,'fa',ah];
+  $(low).setAttribute('y',bot-lh);$(low).setAttribute('height',lh);
+  $(up).setAttribute('y',bot-lh-uh);$(up).setAttribute('height',uh);
 }
 function table(){
-  const tb=$('tb');
-  if(!st.rows.length){tb.innerHTML=`<tr><td class="empty" colspan="5">還沒有模具。上面輸入名稱與容量，或按「載入原表格的模具」。</td></tr>`}
-  else tb.innerHTML=st.rows.map((r,i)=>{const {c,w}=calc(r.ml);return `<tr><td>${esc(r.n)}</td><td><input type="number" inputmode="decimal" min="0" data-i="${i}" value="${esc(r.ml)}" aria-label="${esc(r.n)} 容量"></td><td class="num" data-c="${i}">${f1(c)}</td><td class="num" data-w="${i}">${f1(w)}</td><td><button class="x" data-del="${i}" aria-label="刪除 ${esc(r.n)}">×</button></td></tr>`}).join('');
+  const rows=cur().rows,tb=$('tb');
+  if(!rows.length)tb.innerHTML=`<tr><td class="empty" colspan="5">還沒有模具。上面輸入名稱與容量，或按「載入原表格的模具」。</td></tr>`;
+  else tb.innerHTML=rows.map((r,i)=>{const {a,b}=calc(r.ml);return `<tr><td>${esc(r.n)}</td><td><input type="number" inputmode="decimal" min="0" data-i="${i}" value="${esc(r.ml)}" aria-label="${esc(r.n)} 容量"></td><td class="num" data-a="${i}">${fmt(a)}</td><td class="num" data-b="${i}">${fmt(b)}</td><td><button class="x" data-del="${i}" aria-label="刪除 ${esc(r.n)}">×</button></td></tr>`}).join('');
   sums();
 }
 function sums(){
-  let m=0,c=0,w=0;
-  st.rows.forEach((r,i)=>{const v=calc(r.ml);m+=+r.ml||0;c+=v.c;w+=v.w;
-    const cc=document.querySelector(`[data-c="${i}"]`),ww=document.querySelector(`[data-w="${i}"]`);
-    if(cc){cc.textContent=f1(v.c);ww.textContent=f1(v.w)}});
-  $('sm').textContent=Math.round(m*10)/10;$('sc').textContent=f1(c);$('sw').textContent=f1(w);
+  let m=0,A=0,B=0;
+  cur().rows.forEach((r,i)=>{const v=calc(r.ml);m+=+r.ml||0;A+=v.a;B+=v.b;
+    const ca=document.querySelector(`[data-a="${i}"]`),cb=document.querySelector(`[data-b="${i}"]`);
+    if(ca){ca.textContent=fmt(v.a);cb.textContent=fmt(v.b)}});
+  $('sm').textContent=Math.round(m*10)/10;$('sa').textContent=fmt(A);$('sb').textContent=fmt(B);
 }
-const all=()=>{drawSeg();main();table();save()};
 
-$('ml').addEventListener('input',e=>{st.ml=Math.max(0,+e.target.value||0);main();save()});
-$('k').addEventListener('input',e=>{const v=+e.target.value;if(v>0){st.k=v;main();sums();save()}});
-$('quick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.ml=+b.dataset.v;$('ml').value=st.ml;main();save()});
-$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.pct=+b.dataset.p;all()});
+$('mat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.mode=b.dataset.m;setup();save()});
+$('ml').addEventListener('input',e=>{cur().ml=Math.max(0,+e.target.value||0);main();save()});
+$('k').addEventListener('input',e=>{const v=+e.target.value;if(v>0){cur().k=v;main();sums();save()}});
+$('rWrap').addEventListener('input',e=>{const v=+e.target.value;if(v>0){cur().ratio=v;drawRatio();main();sums();save()}});
+$('reset').addEventListener('click',()=>{const s=cur();s.k=cfg().k;if(st.mode==='jes')s.ratio=M.jes.ratio;setup();save()});
+$('quick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur().ml=+b.dataset.v;$('ml').value=cur().ml;main();save()});
+$('ratioBox').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;cur().pct=+b.dataset.p;drawRatio();main();sums();save()});
 $('addf').addEventListener('submit',e=>{e.preventDefault();const n=$('nn').value.trim()||'模具',m=+$('nm').value;if(!(m>0)){$('nm').focus();return}
-  st.rows.push({n,ml:m});$('nn').value='';$('nm').value='';$('nn').focus();table();save()});
-$('tb').addEventListener('input',e=>{const i=e.target.dataset.i;if(i==null)return;st.rows[i].ml=Math.max(0,+e.target.value||0);sums();save()});
-$('tb').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;st.rows.splice(+b.dataset.del,1);table();save()});
-$('load').addEventListener('click',()=>{const have=new Set(st.rows.map(r=>r.n));SHEET.forEach(([n,ml])=>{if(!have.has(n))st.rows.push({n,ml})});table();save()});
+  cur().rows.push({n,ml:m});$('nn').value='';$('nm').value='';$('nn').focus();table();save()});
+$('tb').addEventListener('input',e=>{const i=e.target.dataset.i;if(i==null)return;cur().rows[i].ml=Math.max(0,+e.target.value||0);sums();save()});
+$('tb').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;cur().rows.splice(+b.dataset.del,1);table();save()});
+$('load').addEventListener('click',()=>{const rows=cur().rows,have=new Set(rows.map(r=>r.n));cfg().sheet.forEach(([n,ml])=>{if(!have.has(n))rows.push({n,ml})});table();save()});
 let armed=false;
 $('clear').addEventListener('click',e=>{if(!armed){armed=true;e.target.textContent='再按一次確認清空';setTimeout(()=>{armed=false;e.target.textContent='清空'},2500);return}
-  armed=false;e.target.textContent='清空';st.rows=[];table();save()});
+  armed=false;e.target.textContent='清空';cur().rows=[];table();save()});
 const flash=(b,t)=>{const o=b.textContent;b.textContent=t;setTimeout(()=>b.textContent=o,1400)};
 const cp=async(b,txt)=>{try{await navigator.clipboard.writeText(txt);flash(b,'已複製 ✓')}catch(e){flash(b,'無法複製')}};
-$('copy').addEventListener('click',e=>{const {c,w}=calc(st.ml);cp(e.target,`容器 ${st.ml} ml｜白水泥 ${f1(c)} g｜水 ${f1(w)} g（${st.pct}%）`)});
-$('copyAll').addEventListener('click',e=>{let c0=0,w0=0;const lines=st.rows.map(r=>{const {c,w}=calc(r.ml);c0+=c;w0+=w;return `${r.n}\t${r.ml}\t${f1(c)}\t${f1(w)}`});
-  cp(e.target,['模具\t容器ml\t白水泥g\t水g',...lines,`總計\t\t${f1(c0)}\t${f1(w0)}`].join('\n'))});
+$('copy').addEventListener('click',e=>{const c=cfg(),s=cur(),{a,b}=calc(s.ml);
+  const r=st.mode==='cement'?`水 ${s.pct}%`:`1:${s.ratio}`;
+  cp(e.target,`${st.mode==='jes'?'Jesmonite AC730':'樂土水泥'}｜容器 ${s.ml} ml｜${c.a} ${fmt(a)} g｜${c.b} ${fmt(b)} g（${r}）`)});
+$('copyAll').addEventListener('click',e=>{const c=cfg();let A=0,B=0;const lines=cur().rows.map(r=>{const {a,b}=calc(r.ml);A+=a;B+=b;return `${r.n}\t${r.ml}\t${fmt(a)}\t${fmt(b)}`});
+  cp(e.target,[`模具\t容器ml\t${c.a}g\t${c.b}g`,...lines,`總計\t\t${fmt(A)}\t${fmt(B)}`].join('\n'))});
 
-all();
+setup();
 }
 </script>
 </body>
